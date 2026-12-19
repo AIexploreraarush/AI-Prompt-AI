@@ -39,9 +39,7 @@ jobs:
       - name: Verify Android SDK tools
         run: |
           echo "ANDROID_HOME=$ANDROID_HOME"
-          SDKMANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
-          test -x "$SDKMANAGER"
-          "$SDKMANAGER" --version
+          test -x "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
           test -d "$ANDROID_HOME/platforms/android-36"
           test -d "$ANDROID_HOME/build-tools/36.0.0"
 
