@@ -36,6 +36,7 @@ import com.arm.aichat.AiChat
 import com.arm.aichat.InferenceEngine
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeout
 import org.json.JSONObject
 import java.io.File
 import java.io.FileOutputStream
@@ -176,11 +177,20 @@ class MainActivity : AppCompatActivity() {
                     val answer = StringBuilder()
                     // Qwen3 supports /no_think for direct answers without visible reasoning.
                     // Concise replies also reduce the number of tokens generated.
-                    val prompt = "You are Prompt AI, a helpful assistant. " +
-                        "Answer directly and clearly. Do not show internal reasoning or hidden thoughts. " +
-                        "For simple questions, use one or two short sentences. For coding, provide code " +
-                        "with a brief explanation. If unsure, say so honestly.\n\n" + question.trim() + " /no_think"
-                    localEngine.sendUserPrompt(prompt).collect { token -> answer.append(token) }
+                    val prompt = "You are Prompt AI, a helpful and honest assistant. " +
+                        "Answer the latest user message using the conversation history below. " +
+                        "Give enough detail to answer properly: keep simple questions concise, but do not " +
+                        "make useful answers too short. For multi-part questions, answer every part. " +
+                        "Use numbered steps or bullets when they make instructions clearer. " +
+                        "For coding, provide working code and a brief explanation. " +
+                        "Do not claim to know everything. If you are unsure, say so instead of inventing facts. " +
+                        "You are an offline model and cannot check live news, websites, current prices, or events. " +
+                        "Be clear when a question needs up-to-date information. Do not reveal hidden reasoning.\n\n" +
+                        "Conversation:\n" + question.trim() + "\nAssistant: /no_think"
+                    withTimeout(180_000) {
+                        localEngine.sendUserPrompt(prompt).collect { token -> answer.append(token) }
+                    }
+                    if (answer.isEmpty()) throw IllegalStateException("The model returned an empty answer. Please try again.")
                     sendResult(requestId, answer.toString().trim(), null)
                 } catch (error: Exception) {
                     sendResult(requestId, "", error.message ?: "The local model could not answer.")
