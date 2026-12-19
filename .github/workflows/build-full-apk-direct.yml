@@ -1,4 +1,4 @@
-name: Build Full Prompt AI APK (Direct Download) - fresh run
+name: Build Full Prompt AI APK - Direct APK release
 
 on:
   workflow_dispatch:
@@ -12,6 +12,10 @@ on:
 
 permissions:
   contents: write
+
+concurrency:
+  group: full-model-apk-build
+  cancel-in-progress: true
 
 jobs:
   build-full-apk:
@@ -27,28 +31,32 @@ jobs:
           distribution: temurin
           java-version: "17"
 
+      - name: Set up Gradle cache
+        uses: gradle/actions/setup-gradle@v4
+
       - name: Set up Android SDK
         run: |
           test -x "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
           yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-36" "build-tools;36.0.0" "ndk;29.0.13113456" "cmake;3.31.6"
 
-      - name: Verify full-size model configuration
+      - name: Verify original full-size model configuration
         run: |
           grep -q "Qwen3-1.7B-Q4_K_M.gguf" android/build-aapai.sh
           grep -q "d2387ca2dbfee2ffabce7120d3770dadca0b293052bc2f0e138fdc940d9bc7b5" android/build-aapai.sh
-          echo "Confirmed original Qwen3 1.7B model. No smaller model."
+          echo "Verified original Qwen3 1.7B model and checksum."
 
-      - name: Build APK with bundled original model
+      - name: Build APK with original model bundled
         run: bash android/build-aapai.sh
 
-      - name: Verify APK
+      - name: Verify standalone APK
         run: |
           test -s build-output/Prompt-AI.apk
-          ls -lh build-output/Prompt-AI.apk
+          test "$(stat -c%s build-output/Prompt-AI.apk)" -gt 1000000000
           file build-output/Prompt-AI.apk
+          sha256sum build-output/Prompt-AI.apk
 
-      - name: Publish standalone APK release asset
+      - name: Publish standalone APK (no ZIP)
         uses: softprops/action-gh-release@v2
         with:
           tag_name: full-apk-${{ github.run_number }}
