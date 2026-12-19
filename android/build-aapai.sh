@@ -6,8 +6,8 @@ LLAMA_DIR="$WORK/llama.cpp"
 APP_DIR="$WORK/project"
 MODEL_DIR="$APP_DIR/app/src/main/assets"
 MODEL_FILE="$MODEL_DIR/model.gguf"
-MODEL_URL="https://huggingface.co/ggml-org/Qwen3-1.7B-GGUF/resolve/daeb8e2d528a760970442092f6bf1e55c3b659eb/Qwen3-1.7B-Q4_K_M.gguf"
-MODEL_SHA256="d2387ca2dbfee2ffabce7120d3770dadca0b293052bc2f0e138fdc940d9bc7b5"
+MODEL_URL="https://huggingface.co/ggml-org/Qwen3-0.6B-GGUF/resolve/a41486f/Qwen3-0.6B-Q4_0.gguf"
+MODEL_SHA256="da2572f16c06133561ce56accaa822216f2391ef4d37fba427801cd6736417d4"
 
 rm -rf "$WORK"
 mkdir -p "$WORK"
@@ -16,7 +16,7 @@ cp -a "$LLAMA_DIR/examples/llama.android" "$APP_DIR"
 mkdir -p "$MODEL_DIR" "$APP_DIR/app/src/main/assets/www"
 cp "$ROOT/index.html" "$ROOT/style.css" "$ROOT/script.js" "$APP_DIR/app/src/main/assets/www/"
 
-echo "Downloading pinned Qwen3 1.7B Q4_K_M model (about 1.28 GB)..."
+echo "Downloading pinned Qwen3 0.6B Q4_0 model (about 429 MB)..."
 curl --fail --location --retry 5 --retry-all-errors "$MODEL_URL" --output "$MODEL_FILE"
 echo "$MODEL_SHA256  $MODEL_FILE" | sha256sum --check -
 
@@ -103,8 +103,8 @@ class MainActivity : AppCompatActivity() {
         lifecycleScope.launch(Dispatchers.IO) {
             try {
                 val models = File(filesDir, "models").apply { mkdirs() }
-                val model = File(models, "Qwen3-1.7B-Q4_K_M.gguf")
-                if (!model.exists() || model.length() < 1_000_000_000L) {
+                val model = File(models, "Qwen3-0.6B-Q4_0.gguf")
+                if (!model.exists() || model.length() < 300_000_000L) {
                     updateStatus("Installing built-in AI model...")
                     assets.open("model.gguf").use { input ->
                         FileOutputStream(model).use { output -> input.copyTo(output, 1024 * 1024) }
