@@ -1,0 +1,92 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#090817">
+<title>Prompt AI</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<div class="app">
+
+    <aside class="sidebar" id="sidebar">
+        <div class="brand">
+            <div class="brand-icon">✦</div>
+            <div>
+                <h2>Prompt AI</h2>
+                <small>Your AI. Your World.</small>
+            </div>
+        </div>
+
+        <button class="new-chat" id="newChat">＋ New Chat</button>
+
+        <p class="section-label">YOUR CONVERSATIONS</p>
+        <div id="history" class="history"></div>
+
+        <div class="sidebar-footer">
+            <div class="avatar">P</div>
+            <div>
+                <strong>Prompt AI</strong>
+                <small>Personal Assistant</small>
+            </div>
+        </div>
+    </aside>
+
+    <main class="main">
+
+        <header class="topbar">
+            <button class="menu-button" id="menuButton">☰</button>
+            <div class="mobile-brand">✦ Prompt AI</div>
+            <div class="connection">
+                <span class="status-dot"></span>
+                <span>Offline AI Mode</span>
+            </div>
+        </header>
+
+        <section class="chat-area" id="chatArea">
+
+            <div class="welcome" id="welcome">
+                <div class="welcome-icon">✦</div>
+                <h1>Meet <span>Prompt AI</span></h1>
+                <p>Your intelligent companion. Ask questions, explore ideas, learn new things and create something amazing.</p>
+
+                <div class="suggestions">
+                    <button data-prompt="Explain artificial intelligence simply">✧ Explain AI</button>
+                    <button data-prompt="Write a creative short story">✧ Write a story</button>
+                    <button data-prompt="Teach me something interesting">✧ Teach me</button>
+                    <button data-prompt="Give me creative project ideas">✧ Creative ideas</button>
+                </div>
+            </div>
+
+            <div id="messages" class="messages"></div>
+
+        </section>
+
+        <footer class="composer-area">
+            <form id="chatForm" class="composer">
+                <textarea
+                    id="userInput"
+                    placeholder="Message Prompt AI..."
+                    rows="1"
+                    aria-label="Message Prompt AI"
+                ></textarea>
+
+                <button type="button" id="voiceButton" class="voice-button" title="Voice input">🎤</button>
+
+                <button type="submit" id="sendButton" class="send-button" title="Send">↑</button>
+            </form>
+
+            <p class="disclaimer">
+                Prompt AI • Your AI. Your World.
+            </p>
+        </footer>
+
+    </main>
+</div>
+
+<script src="script.js"></script>
+</body>
+</html>
