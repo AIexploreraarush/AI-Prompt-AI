@@ -40,7 +40,8 @@ import org.json.JSONObject
 import java.io.File
 import java.io.FileOutputStream
 
-class MainActivity : AppCompatActivity() {\n    companion object { private const val TAG = "PromptAI" }
+class MainActivity : AppCompatActivity() {
+    companion object { private const val TAG = "PromptAI" }
     private lateinit var webView: WebView
     @Volatile private var engine: InferenceEngine? = null
     @Volatile private var modelStatus = "Preparing the built-in AI model..."
