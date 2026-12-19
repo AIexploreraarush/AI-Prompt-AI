@@ -29,6 +29,7 @@ import android.webkit.JavascriptInterface
 import android.webkit.WebChromeClient
 import android.webkit.WebView
 import android.webkit.WebViewClient
+import android.util.Log
 import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.lifecycleScope
 import com.arm.aichat.AiChat
@@ -40,6 +41,7 @@ import java.io.File
 import java.io.FileOutputStream
 
 class MainActivity : AppCompatActivity() {
+    companion object { private const val TAG = "PromptAI" }
     private lateinit var webView: WebView
     @Volatile private var engine: InferenceEngine? = null
     @Volatile private var modelStatus = "Preparing the built-in AI model..."
@@ -104,21 +106,59 @@ class MainActivity : AppCompatActivity() {
             try {
                 val models = File(filesDir, "models").apply { mkdirs() }
                 val model = File(models, "Qwen3-1.7B-Q4_K_M.gguf")
-                if (!model.exists() || model.length() < 1_000_000_000L) {
+                val minimumModelBytes = 1_000_000_000L
+
+                // Remove an incomplete earlier copy before installing the bundled model again.
+                if (!model.isFile || model.length() < minimumModelBytes) {
                     updateStatus("Installing built-in AI model...")
+                    model.delete()
+                    val temporaryModel = File(models, "model.gguf.copying")
+                    temporaryModel.delete()
                     assets.open("model.gguf").use { input ->
-                        FileOutputStream(model).use { output -> input.copyTo(output, 1024 * 1024) }
+                        FileOutputStream(temporaryModel).use { output ->
+                            input.copyTo(output, 1024 * 1024)
+                            output.fd.sync()
+                        }
+                    }
+                    if (!temporaryModel.isFile || temporaryModel.length() < minimumModelBytes) {
+                        val copiedBytes = temporaryModel.length()
+                        temporaryModel.delete()
+                        throw IllegalStateException("Bundled model copy is incomplete ($copiedBytes bytes)")
+                    }
+                    if (!temporaryModel.renameTo(model)) {
+                        temporaryModel.delete()
+                        throw IllegalStateException("Could not move the copied model into place")
                     }
                 }
+
+                if (!model.isFile || !model.canRead() || model.length() < minimumModelBytes) {
+                    throw IllegalStateException(
+                        "Model file check failed: exists=${model.exists()}, readable=${model.canRead()}, bytes=${model.length()}"
+                    )
+                }
+
                 updateStatus("Loading on-device AI...")
+                Log.i(TAG, "Starting model load: path=${model.absolutePath}, bytes=${model.length()}")
                 val localEngine = AiChat.getInferenceEngine(applicationContext)
                 localEngine.loadModel(model.absolutePath)
                 engine = localEngine
                 ready = true
                 updateStatus("On-device AI ready • Offline")
+                Log.i(TAG, "On-device AI started successfully")
             } catch (error: Exception) {
                 ready = false
-                updateStatus("AI startup failed: " + (error.message ?: "unknown error"))
+                Log.e(TAG, "Prompt AI model startup failed", error)
+                var root: Throwable = error
+                while (root.cause != null && root.cause !== root) root = root.cause!!
+                val detail = buildString {
+                    append(error.javaClass.simpleName)
+                    if (!error.message.isNullOrBlank()) append(": ").append(error.message)
+                    if (root !== error) {
+                        append(" | cause=").append(root.javaClass.simpleName)
+                        if (!root.message.isNullOrBlank()) append(": ").append(root.message)
+                    }
+                }
+                updateStatus("AI startup failed: $detail")
             }
         }
     }
