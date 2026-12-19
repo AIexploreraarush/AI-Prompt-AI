@@ -1,4 +1,4 @@
-name: Build Full Prompt AI APK (Direct Download)
+name: Build Full Prompt AI APK (Direct Download) - fresh run
 
 on:
   workflow_dispatch:
