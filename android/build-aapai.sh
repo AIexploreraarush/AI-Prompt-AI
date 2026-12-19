@@ -184,6 +184,61 @@ with proguard.open("a") as f:
     f.write("-keep class com.example.llama.MainActivity$NativePromptAI { *; }\n")
 PY
 
+
+# Give the installed app its own Prompt AI identity: launcher icon, round icon,
+# Android 12+ splash artwork, and display name (never the upstream sample name).
+python3 - <<'PY'
+from pathlib import Path
+import os
+app = Path(os.environ["PROMPT_AI_APP_DIR"])
+res = app / "app/src/main/res"
+(res / "drawable").mkdir(parents=True, exist_ok=True)
+(res / "mipmap-anydpi-v26").mkdir(parents=True, exist_ok=True)
+(res / "values").mkdir(parents=True, exist_ok=True)
+
+(res / "drawable/ic_prompt_ai.xml").write_text("""<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <path android:fillColor="#080B35" android:pathData="M0,0h108v108h-108z"/>
+    <path android:fillColor="#2635C9" android:pathData="M54,12a42,42 0,1 0,0 84a42,42 0,1 0,0 -84"/>
+    <path android:fillColor="#10164F" android:pathData="M29,34c0,-7 6,-13 13,-13h27c7,0 13,6 13,13v25c0,7 -6,13 -13,13H49L34,86v-14c-3,-2 -5,-7 -5,-13z"/>
+    <path android:fillColor="#45E8FF" android:pathData="M28,43c0,-8 6,-14 14,-14h24c8,0 14,6 14,14v17c0,8 -6,14 -14,14H49L35,85v-13c-4,-2 -7,-7 -7,-12z"/>
+    <path android:fillColor="#2925A8" android:pathData="M37,43c0,-5 4,-9 9,-9h18c5,0 9,4 9,9v14c0,5 -4,9 -9,9H49l-9,8v-9c-2,-2 -3,-5 -3,-8z"/>
+    <path android:fillColor="#FFFFFF" android:pathData="M54,35l5.5,12.5L72,53l-12.5,5.5L54,71l-5.5,-12.5L36,53l12.5,-5.5z"/>
+    <path android:fillColor="#E879FF" android:pathData="M22,78c12,13 43,18 65,-2c5,-5 8,-10 10,-16c-1,15 -10,28 -24,34c-20,9 -43,3 -51,-16z"/>
+</vector>
+""", encoding="utf-8")
+
+adaptive = """<?xml version="1.0" encoding="utf-8"?>
+<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+    <background android:drawable="@color/prompt_ai_icon_background"/>
+    <foreground android:drawable="@drawable/ic_prompt_ai"/>
+</adaptive-icon>
+"""
+(res / "mipmap-anydpi-v26/ic_launcher.xml").write_text(adaptive, encoding="utf-8")
+(res / "mipmap-anydpi-v26/ic_launcher_round.xml").write_text(adaptive, encoding="utf-8")
+(res / "values/prompt_ai_colors.xml").write_text("""<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="prompt_ai_icon_background">#080B35</color>
+    <color name="prompt_ai_splash_background">#080B35</color>
+</resources>
+""", encoding="utf-8")
+
+strings = res / "values/strings.xml"
+strings.write_text("""<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Prompt AI</string>
+</resources>
+""", encoding="utf-8")
+
+manifest = app / "app/src/main/AndroidManifest.xml"
+m = manifest.read_text(encoding="utf-8")
+m = m.replace('android:icon="@mipmap/ic_launcher_round"', 'android:icon="@mipmap/ic_launcher"')
+m = m.replace('android:roundIcon="@mipmap/ic_launcher_round"', 'android:roundIcon="@mipmap/ic_launcher_round"')
+manifest.write_text(m, encoding="utf-8")
+PY
+
 cd "$APP_DIR"
 chmod +x gradlew
 ./gradlew --no-daemon --stacktrace assembleDebug
