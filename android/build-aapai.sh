@@ -178,6 +178,10 @@ p = Path(os.environ["PROMPT_AI_APP_DIR"]) / "app/src/main/res/values/strings.xml
 if p.exists():
     s = p.read_text().replace("AiChat", "Prompt AI").replace("AI Chat", "Prompt AI")
     p.write_text(s)
+proguard = Path(os.environ["PROMPT_AI_APP_DIR"]) / "app/proguard-rules.pro"
+with proguard.open("a") as f:
+    f.write("\\n# Preserve the native chat bridge called from WebView JavaScript.\\n")
+    f.write("-keep class com.example.llama.MainActivity$NativePromptAI { *; }\\n")
 PY
 
 cd "$APP_DIR"
