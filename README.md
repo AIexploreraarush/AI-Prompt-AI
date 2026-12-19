@@ -1,20 +1,21 @@
 # AAPAI
 
-AAPAI is intended to be an Android AI assistant with a purple-and-black web interface and a genuinely on-device language model.
+AAPAI is an Android AI assistant designed to run a language model locally on the phone. It does not use a cloud AI API.
 
-## Current status
+## Offline model integration added
 
-- The repository currently contains the web interface files: `index.html`, `style.css`, and `script.js`.
-- The current chat interface is not yet connected to a real offline language model.
-- A working offline Android build still requires a native Android app, an on-device inference runtime, and a compatible model.
+- Android app is built from the maintained `ggml-org/llama.cpp` Android example and its native inference library.
+- The build script downloads the Qwen3 1.7B Q4_K_M GGUF model (about 1.28 GB) from its pinned Hugging Face revision and checks its SHA-256.
+- The model is packaged inside the APK. On first launch, the app copies it into its private app storage and loads it through the native inference engine.
+- The existing purple-and-black website interface is included as local WebView assets and calls the native model bridge.
+- No online AI API is used for chat. The website opened in an ordinary browser remains an interface preview; offline model inference is available inside the Android app.
 
-## Planned Android architecture
+## Build
 
-- Android app using Kotlin and a local WebView interface.
-- A native bridge between the chat interface and the on-device inference engine.
-- A quantized model packaged with the app and copied into app-private storage on first launch.
-- A GitHub Actions workflow to build and publish the APK.
+The GitHub Actions workflow is at `.github/workflows/build-android.yml`. It builds an installable debug APK and uploads it as the `AAPAI-Offline-AI-APK` workflow artifact.
 
-## Important
+The build has been configured, but the APK is **not yet verified**. A first CI attempt stopped during Android SDK setup before compiling the app. Do not treat an APK as ready until a later workflow run succeeds and the app is tested on a phone with internet disabled.
 
-The web interface alone cannot run a large language model offline. The APK must include both the inference runtime and a compatible model. No APK is claimed to be available until a successful build has been produced and tested offline.
+## Storage note
+
+The model file alone is about 1.28 GB. The installed app also needs extra space while copying the model into private storage. The model is not downloaded separately after installation.
