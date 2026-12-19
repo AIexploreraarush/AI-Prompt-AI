@@ -114,7 +114,7 @@ form.addEventListener("submit", async event => {
 
     const loading = document.createElement("div");
     loading.className = "message";
-    loading.textContent = "✦ Offline AI is thinking...";
+    loading.textContent = "✦ Prompt AI is thinking...";
     messages.appendChild(loading);
 
     try {
