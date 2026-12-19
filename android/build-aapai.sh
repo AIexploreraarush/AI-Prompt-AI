@@ -158,8 +158,17 @@ class MainActivity : AppCompatActivity() {
 }
 KOTLIN
 
+export AAPAI_LLAMA_DIR="$LLAMA_DIR"
 python3 - <<'PY'
 from pathlib import Path
+import os
+cmake = Path("lib/src/main/cpp/CMakeLists.txt")
+cmake_text = cmake.read_text()
+cmake_text = cmake_text.replace(
+    "set(LLAMA_SRC ${CMAKE_CURRENT_LIST_DIR}/../../../../../../)",
+    'set(LLAMA_SRC "' + os.environ["AAPAI_LLAMA_DIR"] + '")'
+)
+cmake.write_text(cmake_text)
 p = Path("app/build.gradle.kts")
 s = p.read_text().replace('applicationId = "com.example.llama.aichat"', 'applicationId = "com.aapai.offline"')
 s = s.replace('versionName = "1.0"', 'versionName = "1.0.0"')
