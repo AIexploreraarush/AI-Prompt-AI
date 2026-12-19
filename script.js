@@ -74,21 +74,11 @@ function newChat() {
     input.focus();
 }
 
-async function askAI(question) {
-    /*
-      REAL OFFLINE AI CONNECTION GOES HERE.
-
-      The Android app must connect this function to its
-      bundled AI model through a native Android bridge.
-
-      No fake AI answers are generated here.
-    */
-
+async function askAI(question, conversation) {
     if (window.PromptAI && typeof window.PromptAI.ask === "function") {
-        return await window.PromptAI.ask(question);
+        return await window.PromptAI.ask(conversation || question);
     }
-
-    return "The full offline AI model runs inside the Android app. Please install the Android app to chat with the built-in model.";
+    return "The built-in AI is available in the installed Android app.";
 }
 
 form.addEventListener("submit", async event => {
@@ -119,7 +109,10 @@ form.addEventListener("submit", async event => {
     messages.appendChild(loading);
 
     try {
-        const answer = await askAI(question);
+        const conversation = currentChat.slice(-12).map(message =>
+            (message.sender === "user" ? "User: " : "Assistant: ") + message.text
+        ).join("\n");
+        const answer = await askAI(question, conversation);
         loading.remove();
 
         currentChat.push({
@@ -133,7 +126,8 @@ form.addEventListener("submit", async event => {
 
     } catch (error) {
         loading.remove();
-        displayMessage("The AI engine encountered an error.", "ai");
+        const detail = error && error.message ? error.message : "Unknown error";
+        displayMessage("Prompt AI couldn't complete that reply. " + detail, "ai");
     }
 });
 
