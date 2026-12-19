@@ -170,11 +170,11 @@ cmake_text = cmake_text.replace(
     'set(LLAMA_SRC "' + os.environ["PROMPT_AI_LLAMA_DIR"] + '")'
 )
 cmake.write_text(cmake_text)
-p = Path("app/build.gradle.kts")
+p = Path(os.environ["PROMPT_AI_APP_DIR"]) / "app/build.gradle.kts"
 s = p.read_text().replace('applicationId = "com.example.llama.aichat"', 'applicationId = "com.aapai.offline"')
 s = s.replace('versionName = "1.0"', 'versionName = "1.0.0"')
 p.write_text(s)
-p = Path("app/src/main/res/values/strings.xml")
+p = Path(os.environ["PROMPT_AI_APP_DIR"]) / "app/src/main/res/values/strings.xml"
 if p.exists():
     s = p.read_text().replace("AiChat", "Prompt AI").replace("AI Chat", "Prompt AI")
     p.write_text(s)
