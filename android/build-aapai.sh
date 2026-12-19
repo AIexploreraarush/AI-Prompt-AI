@@ -134,8 +134,14 @@ class MainActivity : AppCompatActivity() {
             lifecycleScope.launch(Dispatchers.Default) {
                 try {
                     val answer = StringBuilder()
-                    localEngine.sendUserPrompt(question).collect { token -> answer.append(token) }
-                    sendResult(requestId, answer.toString(), null)
+                    // Qwen3 supports /no_think for direct answers without visible reasoning.
+                    // Concise replies also reduce the number of tokens generated.
+                    val prompt = "You are Prompt AI, a helpful assistant. " +
+                        "Answer directly and clearly. Do not show internal reasoning or hidden thoughts. " +
+                        "For simple questions, use one or two short sentences. For coding, provide code " +
+                        "with a brief explanation. If unsure, say so honestly.\n\n" + question.trim() + " /no_think"
+                    localEngine.sendUserPrompt(prompt).collect { token -> answer.append(token) }
+                    sendResult(requestId, answer.toString().trim(), null)
                 } catch (error: Exception) {
                     sendResult(requestId, "", error.message ?: "The local model could not answer.")
                 }
