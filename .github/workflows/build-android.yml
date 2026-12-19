@@ -1,4 +1,4 @@
-name: Build AAPAI Offline Android App
+name: Build Prompt AI Android App
 
 # Build is intentionally run in GitHub Actions, not on the user’s PC.
 
@@ -20,7 +20,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 180
     steps:
-      - name: Check out AAPAI
+      - name: Check out Prompt AI
         uses: actions/checkout@v4
       - name: Set up Java 17
         uses: actions/setup-java@v4
@@ -39,7 +39,7 @@ jobs:
       - name: Upload installable debug APK
         uses: actions/upload-artifact@v4
         with:
-          name: AAPAI-Offline-AI-APK
-          path: build-output/AAPAI-Offline-AI.apk
+          name: Prompt-AI-APK
+          path: build-output/Prompt-AI.apk
           if-no-files-found: error
           retention-days: 14
