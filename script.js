@@ -50,6 +50,7 @@ function renderHistory() {
 
         item.addEventListener("click", () => {
             openChat(conversations.length - 1 - index);
+            closeSidebar();
         });
 
         historyBox.appendChild(item);
@@ -136,10 +137,53 @@ form.addEventListener("submit", async event => {
     }
 });
 
-document.getElementById("newChat").addEventListener("click", newChat);
+document.getElementById("newChat").addEventListener("click", () => {
+    newChat();
+    closeSidebar();
+});
+
+const sidebar = document.getElementById("sidebar");
+const sidebarBackdrop = document.getElementById("sidebarBackdrop");
+const sidebarClose = document.getElementById("sidebarClose");
+let sidebarBackStateActive = false;
+
+function closeSidebar() {
+    if (!sidebar.classList.contains("open")) return;
+    sidebar.classList.remove("open");
+    sidebarBackdrop.classList.remove("visible");
+    document.body.classList.remove("sidebar-open");
+    if (sidebarBackStateActive) {
+        sidebarBackStateActive = false;
+        // Remove the temporary history entry without navigating away from the chat.
+        history.back();
+    }
+}
+
+function openSidebar() {
+    if (sidebar.classList.contains("open")) return;
+    sidebar.classList.add("open");
+    sidebarBackdrop.classList.add("visible");
+    document.body.classList.add("sidebar-open");
+    // Android's Back button produces popstate and closes the drawer first.
+    history.pushState({ promptAiSidebar: true }, "");
+    sidebarBackStateActive = true;
+}
 
 document.getElementById("menuButton").addEventListener("click", () => {
-    document.getElementById("sidebar").classList.toggle("open");
+    sidebar.classList.contains("open") ? closeSidebar() : openSidebar();
+});
+sidebarClose.addEventListener("click", closeSidebar);
+sidebarBackdrop.addEventListener("click", closeSidebar);
+document.addEventListener("keydown", event => {
+    if (event.key === "Escape") closeSidebar();
+});
+window.addEventListener("popstate", () => {
+    if (sidebar.classList.contains("open")) {
+        sidebarBackStateActive = false;
+        sidebar.classList.remove("open");
+        sidebarBackdrop.classList.remove("visible");
+        document.body.classList.remove("sidebar-open");
+    }
 });
 
 document.querySelectorAll("[data-prompt]").forEach(button => {
