@@ -13,7 +13,7 @@ on:
       - ".github/workflows/build-android.yml"
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   build:
@@ -58,3 +58,11 @@ jobs:
           path: build-output/Prompt-AI.apk
           if-no-files-found: error
           retention-days: 14
+
+      - name: Publish direct APK download
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: apk-build-${{ github.run_number }}
+          name: Android APK build ${{ github.run_number }}
+          files: build-output/Prompt-AI.apk
+          fail_on_unmatched_files: true
