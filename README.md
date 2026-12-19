@@ -1,21 +1,23 @@
-# AAPAI
+# Offline AI Assistant
 
-AAPAI is an Android AI assistant designed to run a language model locally on the phone. It does not use a cloud AI API.
+A local-first Android assistant that is designed to run its language model on the device.
 
-## Offline model integration added
+**Owner:** Aarush P
 
-- Android app is built from the maintained `ggml-org/llama.cpp` Android example and its native inference library.
-- The build script downloads the Qwen3 1.7B Q4_K_M GGUF model (about 1.28 GB) from its pinned Hugging Face revision and checks its SHA-256.
-- The model is packaged inside the APK. On first launch, the app copies it into its private app storage and loads it through the native inference engine.
-- The existing purple-and-black website interface is included as local WebView assets and calls the native model bridge.
-- No online AI API is used for chat. The website opened in an ordinary browser remains an interface preview; offline model inference is available inside the Android app.
+## Current implementation
 
-## Build
+- The Android build is based on the maintained `ggml-org/llama.cpp` Android example and its native inference library.
+- The build script downloads a pinned Qwen3 1.7B Q4_K_M GGUF model (about 1.28 GB) and verifies its SHA-256 checksum.
+- The model is intended to be packaged inside the APK and copied into private app storage on first launch.
+- The interface is bundled as local WebView assets and is intended to communicate with the on-device inference engine.
+- Chat is designed not to call a cloud AI API.
 
-The GitHub Actions workflow is at `.github/workflows/build-android.yml`. It builds an installable debug APK and uploads it as the `AAPAI-Offline-AI-APK` workflow artifact.
+## Build and verification
 
-The build has been configured, but the APK is **not yet verified**. A first CI attempt stopped during Android SDK setup before compiling the app. Do not treat an APK as ready until a later workflow run succeeds and the app is tested on a phone with internet disabled.
+The Android build workflow is stored under `.github/workflows/`. A successful APK build and a real-device test with Wi-Fi and mobile data disabled are still required before this app can be described as working fully offline.
 
-## Storage note
+**Status:** The APK and on-device inference have not yet been verified. Do not distribute this as a finished product until the build succeeds and offline testing passes.
 
-The model file alone is about 1.28 GB. The installed app also needs extra space while copying the model into private storage. The model is not downloaded separately after installation.
+## Storage
+
+The model file is about 1.28 GB. The phone also needs extra free space while the model is copied into the app's private storage.
