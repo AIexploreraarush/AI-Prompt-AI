@@ -237,6 +237,20 @@ m = manifest.read_text(encoding="utf-8")
 m = m.replace('android:icon="@mipmap/ic_launcher_round"', 'android:icon="@mipmap/ic_launcher"')
 m = m.replace('android:roundIcon="@mipmap/ic_launcher_round"', 'android:roundIcon="@mipmap/ic_launcher_round"')
 manifest.write_text(m, encoding="utf-8")
+
+# Brand the Android 12+ launch screen with the same Prompt AI mark.
+(res / "values/themes.xml").write_text("""<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Base.Theme.AiChatSample" parent="Theme.Material3.DayNight.NoActionBar">
+        <item name="android:windowSplashScreenBackground">@color/prompt_ai_splash_background</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/ic_prompt_ai</item>
+        <item name="android:windowSplashScreenIconBackgroundColor">@color/prompt_ai_icon_background</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:navigationBarColor">#080B35</item>
+    </style>
+    <style name="Theme.AiChatSample" parent="Base.Theme.AiChatSample" />
+</resources>
+""", encoding="utf-8")
 PY
 
 cd "$APP_DIR"
