@@ -159,10 +159,11 @@ class MainActivity : AppCompatActivity() {
 KOTLIN
 
 export PROMPT_AI_LLAMA_DIR="$LLAMA_DIR"
+export PROMPT_AI_APP_DIR="$APP_DIR"
 python3 - <<'PY'
 from pathlib import Path
 import os
-cmake = Path("lib/src/main/cpp/CMakeLists.txt")
+cmake = Path(os.environ["PROMPT_AI_APP_DIR"]) / "lib/src/main/cpp/CMakeLists.txt"
 cmake_text = cmake.read_text()
 cmake_text = cmake_text.replace(
     "set(LLAMA_SRC ${CMAKE_CURRENT_LIST_DIR}/../../../../../../)",
