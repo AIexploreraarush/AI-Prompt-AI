@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-WORK="${RUNNER_TEMP:-/tmp}/aapai-android-build"
+WORK="${RUNNER_TEMP:-/tmp}/prompt-ai-android-build"
 LLAMA_DIR="$WORK/llama.cpp"
 APP_DIR="$WORK/project"
 MODEL_DIR="$APP_DIR/app/src/main/assets"
@@ -158,7 +158,7 @@ class MainActivity : AppCompatActivity() {
 }
 KOTLIN
 
-export AAPAI_LLAMA_DIR="$LLAMA_DIR"
+export Prompt AI_LLAMA_DIR="$LLAMA_DIR"
 python3 - <<'PY'
 from pathlib import Path
 import os
@@ -166,7 +166,7 @@ cmake = Path("lib/src/main/cpp/CMakeLists.txt")
 cmake_text = cmake.read_text()
 cmake_text = cmake_text.replace(
     "set(LLAMA_SRC ${CMAKE_CURRENT_LIST_DIR}/../../../../../../)",
-    'set(LLAMA_SRC "' + os.environ["AAPAI_LLAMA_DIR"] + '")'
+    'set(LLAMA_SRC "' + os.environ["Prompt AI_LLAMA_DIR"] + '")'
 )
 cmake.write_text(cmake_text)
 p = Path("app/build.gradle.kts")
@@ -175,7 +175,7 @@ s = s.replace('versionName = "1.0"', 'versionName = "1.0.0"')
 p.write_text(s)
 p = Path("app/src/main/res/values/strings.xml")
 if p.exists():
-    s = p.read_text().replace("AiChat", "AAPAI").replace("AI Chat", "AAPAI")
+    s = p.read_text().replace("AiChat", "Prompt AI").replace("AI Chat", "Prompt AI")
     p.write_text(s)
 PY
 
@@ -183,5 +183,5 @@ cd "$APP_DIR"
 chmod +x gradlew
 ./gradlew --no-daemon --stacktrace assembleDebug
 mkdir -p "$ROOT/build-output"
-cp app/build/outputs/apk/debug/app-debug.apk "$ROOT/build-output/AAPAI-Offline-AI.apk"
-echo "APK created: $ROOT/build-output/AAPAI-Offline-AI.apk"
+cp app/build/outputs/apk/debug/app-debug.apk "$ROOT/build-output/Prompt AI-Offline-AI.apk"
+echo "APK created: $ROOT/build-output/Prompt AI-Offline-AI.apk"
