@@ -1,5 +1,7 @@
 name: Build AAPAI Offline Android App
 
+# Build is intentionally run in GitHub Actions, not on the user’s PC.
+
 on:
   workflow_dispatch:
   push:
