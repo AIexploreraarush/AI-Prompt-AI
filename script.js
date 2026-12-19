@@ -87,7 +87,7 @@ async function askAI(question) {
         return await window.PromptAI.ask(question);
     }
 
-    return "The AI engine is not connected yet. This website interface is ready, but the bundled offline Android AI engine still needs to be integrated.";
+    return "The full offline AI model runs inside the AAPAI Android app. Please install the Android app to chat with the built-in model.";
 }
 
 form.addEventListener("submit", async event => {
