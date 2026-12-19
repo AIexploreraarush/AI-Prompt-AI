@@ -1,6 +1,6 @@
-# Offline AI Assistant
+# Prompt AI
 
-A local-first Android assistant that is designed to run its language model on the device.
+Prompt AI is a local-first Android assistant that is designed to run its language model on the device.
 
 **Owner:** Aarush P
 
@@ -14,7 +14,7 @@ A local-first Android assistant that is designed to run its language model on th
 
 ## Build and verification
 
-The Android build workflow is stored under `.github/workflows/`. A successful APK build and a real-device test with Wi-Fi and mobile data disabled are still required before this app can be described as working fully offline.
+The Android build workflow is stored under `.github/workflows/`. A successful APK build and a real-device test with Wi-Fi and mobile data disabled are still required before Prompt AI can be described as working fully offline.
 
 **Status:** The APK and on-device inference have not yet been verified. Do not distribute this as a finished product until the build succeeds and offline testing passes.
 
