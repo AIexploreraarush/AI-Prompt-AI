@@ -158,7 +158,7 @@ class MainActivity : AppCompatActivity() {
 }
 KOTLIN
 
-export Prompt AI_LLAMA_DIR="$LLAMA_DIR"
+export PROMPT_AI_LLAMA_DIR="$LLAMA_DIR"
 python3 - <<'PY'
 from pathlib import Path
 import os
@@ -166,7 +166,7 @@ cmake = Path("lib/src/main/cpp/CMakeLists.txt")
 cmake_text = cmake.read_text()
 cmake_text = cmake_text.replace(
     "set(LLAMA_SRC ${CMAKE_CURRENT_LIST_DIR}/../../../../../../)",
-    'set(LLAMA_SRC "' + os.environ["Prompt AI_LLAMA_DIR"] + '")'
+    'set(LLAMA_SRC "' + os.environ["PROMPT_AI_LLAMA_DIR"] + '")'
 )
 cmake.write_text(cmake_text)
 p = Path("app/build.gradle.kts")
@@ -183,5 +183,5 @@ cd "$APP_DIR"
 chmod +x gradlew
 ./gradlew --no-daemon --stacktrace assembleDebug
 mkdir -p "$ROOT/build-output"
-cp app/build/outputs/apk/debug/app-debug.apk "$ROOT/build-output/Prompt AI-Offline-AI.apk"
-echo "APK created: $ROOT/build-output/Prompt AI-Offline-AI.apk"
+cp app/build/outputs/apk/debug/app-debug.apk "$ROOT/build-output/Prompt-AI.apk"
+echo "APK created: $ROOT/build-output/Prompt-AI.apk"
