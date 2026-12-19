@@ -32,7 +32,7 @@ function displayMessage(text, sender) {
 function saveHistory() {
     try {
         localStorage.setItem(
-            "promptAIHistory",
+            "offlineAssistantHistory",
             JSON.stringify(conversations)
         );
     } catch (error) {
@@ -87,7 +87,7 @@ async function askAI(question) {
         return await window.PromptAI.ask(question);
     }
 
-    return "The full offline AI model runs inside the AAPAI Android app. Please install the Android app to chat with the built-in model.";
+    return "The full offline AI model runs inside the Android app. Please install the Android app to chat with the built-in model.";
 }
 
 form.addEventListener("submit", async event => {
@@ -114,7 +114,7 @@ form.addEventListener("submit", async event => {
 
     const loading = document.createElement("div");
     loading.className = "message";
-    loading.textContent = "✦ Prompt AI is thinking...";
+    loading.textContent = "✦ Offline AI is thinking...";
     messages.appendChild(loading);
 
     try {
@@ -175,7 +175,7 @@ document.getElementById("voiceButton").addEventListener("click", () => {
 
 try {
     conversations = JSON.parse(
-        localStorage.getItem("promptAIHistory") || "[]"
+        localStorage.getItem("offlineAssistantHistory") || "[]"
     );
 
     if (!Array.isArray(conversations)) conversations = [];
