@@ -43,6 +43,7 @@ import java.io.FileOutputStream
 import java.net.HttpURLConnection
 import java.net.URL
 import java.net.URLEncoder
+import java.net.URLDecoder
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -219,26 +220,78 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun searchOnline(query: String): String {
-        val encoded = URLEncoder.encode(query.take(180), "UTF-8")
-        val endpoint = "https://en.wikipedia.org/w/api.php?action=query&generator=search&gsrsearch=$encoded&gsrlimit=4&prop=extracts&exintro=1&explaintext=1&format=json&utf8=1"
-        val json = JSONObject(httpGet(endpoint))
-        val pages = json.optJSONObject("query")?.optJSONObject("pages") ?: return ""
-        val keys = pages.keys()
-        val result = StringBuilder("Online Wikipedia search results. Use only relevant facts and cite these URLs:\n")
-        var count = 0
-        while (keys.hasNext() && count < 4) {
-            val page = pages.optJSONObject(keys.next()) ?: continue
-            val title = page.optString("title")
-            val extract = page.optString("extract")
-            if (title.isBlank() || extract.isBlank()) continue
-            result.append("\nTitle: ").append(title).append("\n").append(extract.take(1400))
-                .append("\nSource: https://en.wikipedia.org/wiki/")
-                .append(title.replace(" ", "_")).append("\n")
-            count++
-        }
-        return if (count == 0) "" else result.toString()
-    }
+        val safeQuery = query.trim().take(180)
+        if (safeQuery.isBlank()) return ""
+        val encoded = URLEncoder.encode(safeQuery, "UTF-8")
+        val result = StringBuilder("Live web search results from multiple public websites. Prefer recent, relevant facts and include source URLs. Results may be incomplete or unavailable.\n")
 
+        // DuckDuckGo's public HTML results page does not require a user API key.
+        // Fetch only a few relevant result pages; never crawl the whole internet.
+        try {
+            val searchUrl = "https://html.duckduckgo.com/html/?q=$encoded"
+            val searchDoc = Jsoup.connect(searchUrl)
+                .userAgent("Mozilla/5.0 (Linux; Android 16) AppleWebKit/537.36 Chrome/120 Mobile Safari/537.36 PromptAI/1.0")
+                .timeout(10000)
+                .maxBodySize(1000000)
+                .get()
+            val links = searchDoc.select("a.result__a").take(4)
+            var fetched = 0
+            for (link in links) {
+                if (fetched >= 3) break
+                var pageUrl = link.absUrl("href")
+                if (pageUrl.isBlank()) continue
+                try {
+                    val parsed = URL(pageUrl)
+                    val redirect = parsed.query?.split("&")?.firstOrNull { it.startsWith("uddg=") }
+                    if (parsed.host.contains("duckduckgo.com") && redirect != null) {
+                        pageUrl = URLDecoder.decode(redirect.substringAfter("="), "UTF-8")
+                    }
+                    if (!pageUrl.startsWith("https://") && !pageUrl.startsWith("http://")) continue
+                    val page = Jsoup.connect(pageUrl)
+                        .userAgent("Mozilla/5.0 (Linux; Android 16) AppleWebKit/537.36 Chrome/120 Mobile Safari/537.36 PromptAI/1.0")
+                        .referrer("https://html.duckduckgo.com/")
+                        .timeout(8000)
+                        .maxBodySize(1200000)
+                        .get()
+                    page.select("script,style,nav,footer,header,aside,form,noscript,svg").remove()
+                    val bodyText = page.body()?.text().orEmpty().take(2200)
+                    if (bodyText.length < 100) continue
+                    result.append("\nWebsite: ").append(link.text().take(180))
+                        .append("\n").append(bodyText)
+                        .append("\nSource: ").append(pageUrl).append("\n")
+                    fetched++
+                } catch (pageError: Exception) {
+                    Log.w(TAG, "Could not read one web result", pageError)
+                }
+            }
+        } catch (searchError: Exception) {
+            Log.w(TAG, "General web search unavailable; trying Wikipedia", searchError)
+        }
+
+        // Keep Wikipedia as an additional source, not the only source.
+        try {
+            val wikiUrl = "https://en.wikipedia.org/w/api.php?action=query&generator=search&gsrsearch=$encoded&gsrlimit=2&prop=extracts&exintro=1&explaintext=1&format=json&utf8=1"
+            val json = JSONObject(httpGet(wikiUrl))
+            val pages = json.optJSONObject("query")?.optJSONObject("pages")
+            if (pages != null) {
+                val keys = pages.keys()
+                var count = 0
+                while (keys.hasNext() && count < 2) {
+                    val page = pages.optJSONObject(keys.next()) ?: continue
+                    val title = page.optString("title")
+                    val extract = page.optString("extract")
+                    if (title.isBlank() || extract.isBlank()) continue
+                    result.append("\nWikipedia: ").append(title).append("\n").append(extract.take(1000))
+                        .append("\nSource: https://en.wikipedia.org/wiki/")
+                        .append(title.replace(" ", "_")).append("\n")
+                    count++
+                }
+            }
+        } catch (wikiError: Exception) {
+            Log.w(TAG, "Wikipedia search unavailable", wikiError)
+        }
+        return if (result.length < 120) "" else result.toString().take(9000)
+    }
     private fun cachedOnlineData(): String {
         val prefs = getSharedPreferences("prompt_ai_online", MODE_PRIVATE)
         return (prefs.getString("featured_context", "") ?: "") + "\n" +
@@ -270,7 +323,7 @@ class MainActivity : AppCompatActivity() {
                     // Concise replies also reduce the number of tokens generated.
                     val prompt = "You are Prompt AI, a helpful and honest assistant. " +
                         "Answer the latest user message using the conversation history below and the online reference material when relevant. " +
-                        "Online results come from Wikipedia and may not cover every subject. " +
+                        "Online results may come from public websites and Wikipedia; sources can be incomplete, blocked, or out of date. Prefer recent sources, compare information when possible, and never pretend the search covers the entire internet. " +
                         "Use the supplied source URLs for claims based on online material. " +
                         "If the material is missing, outdated, or insufficient, say so instead of inventing facts. " +
                         "When offline, use saved reference material if available and your built-in knowledge; be honest when current facts cannot be checked. " +
@@ -320,7 +373,9 @@ cmake_text = cmake_text.replace(
 cmake.write_text(cmake_text)
 p = Path(os.environ["PROMPT_AI_APP_DIR"]) / "app/build.gradle.kts"
 s = p.read_text().replace('applicationId = "com.example.llama.aichat"', 'applicationId = "com.aapai.offline"')
-s = s.replace('versionName = "1.0"', 'versionName = "1.0.0"')
+s = s.replace('versionName = "1.0"', 'versionName = "1.0.1"')
+if ('implementation("org.jsoup:jsoup:1.18.3")' not in s:
+    s = s.replace('dependencies {', 'dependencies {\n    implementation("org.jsoup:jsoup:1.18.3")', 1)
 p.write_text(s)
 p = Path(os.environ["PROMPT_AI_APP_DIR"]) / "app/src/main/res/values/strings.xml"
 if p.exists():
