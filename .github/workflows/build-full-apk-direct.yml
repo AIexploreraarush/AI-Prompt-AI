@@ -3,13 +3,6 @@ name: Build Full Prompt AI APK - Direct APK release
 
 on:
   workflow_dispatch:
-  push:
-    paths:
-      - "android/**"
-      - "index.html"
-      - "style.css"
-      - "script.js"
-      - ".github/workflows/build-full-apk-direct.yml"
 
 permissions:
   contents: write
