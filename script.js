@@ -222,3 +222,23 @@ try {
 }
 
 renderHistory();
+
+
+// Keep the selected theme on this device.
+(() => {
+    const selector = document.getElementById("themeSelect");
+    if (!selector) return;
+    const themes = ["default", "dark", "light"];
+    const apply = value => {
+        const theme = themes.includes(value) ? value : "default";
+        document.body.dataset.theme = theme;
+        selector.value = theme;
+        const meta = document.querySelector('meta[name="theme-color"]');
+        if (meta) meta.content = theme === "dark" ? "#000000" : theme === "light" ? "#ffffff" : "#fff0f7";
+    };
+    apply(localStorage.getItem("promptAiTheme") || "default");
+    selector.addEventListener("change", () => {
+        apply(selector.value);
+        localStorage.setItem("promptAiTheme", selector.value);
+    });
+})();
