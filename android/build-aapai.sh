@@ -468,3 +468,4 @@ cp app/build/outputs/apk/debug/app-debug.apk "$ROOT/build-output/Prompt-AI.apk"
 echo "APK created: $ROOT/build-output/Prompt-AI.apk"
 
 # Rebuild request: regenerate the complete standalone Prompt AI APK from the pinned full model and current app sources.
+# Build identity 1.0.2 uses a fresh package ID to avoid conflicts with older temporary debug signatures.
