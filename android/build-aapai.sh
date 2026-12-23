@@ -40,6 +40,12 @@ import kotlinx.coroutines.withTimeout
 import org.json.JSONObject
 import java.io.File
 import java.io.FileOutputStream
+import java.net.HttpURLConnection
+import java.net.URL
+import java.net.URLEncoder
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 
 class MainActivity : AppCompatActivity() {
     companion object { private const val TAG = "PromptAI" }
@@ -65,6 +71,7 @@ class MainActivity : AppCompatActivity() {
         setContentView(webView)
         webView.loadUrl("file:///android_asset/www/index.html")
         prepareModel()
+        refreshOnlineData()
     }
 
     private fun installBridge() {
@@ -144,7 +151,7 @@ class MainActivity : AppCompatActivity() {
                 localEngine.loadModel(model.absolutePath)
                 engine = localEngine
                 ready = true
-                updateStatus("On-device AI ready • Offline")
+                updateStatus("AI ready • updating online data")
                 Log.i(TAG, "On-device AI started successfully")
             } catch (error: Exception) {
                 ready = false
@@ -164,6 +171,77 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+
+    private fun httpGet(url: String): String {
+        val connection = URL(url).openConnection() as HttpURLConnection
+        connection.requestMethod = "GET"
+        connection.connectTimeout = 10000
+        connection.readTimeout = 15000
+        connection.setRequestProperty("User-Agent", "PromptAI-Android/1.0 (personal assistant)")
+        connection.setRequestProperty("Accept", "application/json")
+        return try {
+            val code = connection.responseCode
+            val stream = if (code in 200..299) connection.inputStream else connection.errorStream
+            val body = stream.bufferedReader(Charsets.UTF_8).use { it.readText() }
+            if (code !in 200..299) throw IllegalStateException("Online source returned HTTP $code")
+            body
+        } finally { connection.disconnect() }
+    }
+
+    private fun refreshOnlineData() {
+        lifecycleScope.launch(Dispatchers.IO) {
+            try {
+                val date = SimpleDateFormat("yyyy/MM/dd", Locale.US).format(Date())
+                val json = JSONObject(httpGet("https://api.wikimedia.org/feed/v1/wikipedia/en/featured/$date"))
+                val articles = json.optJSONObject("mostread")?.optJSONArray("articles")
+                val items = StringBuilder("Recently featured Wikipedia information downloaded when the app opened:\\n")
+                if (articles != null) for (i in 0 until minOf(articles.length(), 6)) {
+                    val item = articles.optJSONObject(i) ?: continue
+                    val title = item.optString("title")
+                    val extract = item.optString("extract")
+                    val page = item.optJSONObject("content_urls")?.optJSONObject("desktop")?.optString("page", "")
+                    if (title.isNotBlank() && extract.isNotBlank()) {
+                        items.append("\\n• ").append(title).append("\\n").append(extract.take(900))
+                            .append("\\nSource: ").append(page).append("\\n")
+                    }
+                }
+                if (items.length > 90) {
+                    getSharedPreferences("prompt_ai_online", MODE_PRIVATE).edit()
+                        .putString("featured_context", items.toString())
+                        .putLong("updated_at", System.currentTimeMillis()).apply()
+                    updateStatus("AI ready • online data updated")
+                } else updateStatus("AI ready • online search available")
+            } catch (error: Exception) {
+                Log.w(TAG, "Opening data refresh failed; saved data is kept", error)
+                updateStatus("AI ready • offline or online refresh unavailable")
+            }
+        }
+    }
+
+    private fun searchOnline(query: String): String {
+        val encoded = URLEncoder.encode(query.take(180), "UTF-8")
+        val endpoint = "https://en.wikipedia.org/w/api.php?action=query&generator=search&gsrsearch=$encoded&gsrlimit=4&prop=extracts&exintro=1&explaintext=1&format=json&utf8=1"
+        val json = JSONObject(httpGet(endpoint))
+        val pages = json.optJSONObject("query")?.optJSONObject("pages") ?: return ""
+        val keys = pages.keys()
+        val result = StringBuilder("Online Wikipedia search results. Use only relevant facts and cite these URLs:\\n")
+        var count = 0
+        while (keys.hasNext() && count < 4) {
+            val page = pages.optJSONObject(keys.next()) ?: continue
+            val title = page.optString("title")
+            val extract = page.optString("extract")
+            if (title.isBlank() || extract.isBlank()) continue
+            result.append("\\nTitle: ").append(title).append("\\n").append(extract.take(1400))
+                .append("\\nSource: https://en.wikipedia.org/wiki/")
+                .append(title.replace(" ", "_")).append("\\n")
+            count++
+        }
+        return if (count == 0) "" else result.toString()
+    }
+
+    private fun cachedOnlineData(): String =
+        getSharedPreferences("prompt_ai_online", MODE_PRIVATE).getString("featured_context", "") ?: ""
+
     inner class NativePromptAI {
         @JavascriptInterface
         fun ask(question: String, requestId: String) {
@@ -172,21 +250,27 @@ class MainActivity : AppCompatActivity() {
                 sendResult(requestId, "", modelStatus)
                 return
             }
-            lifecycleScope.launch(Dispatchers.Default) {
+            lifecycleScope.launch(Dispatchers.IO) {
                 try {
+                    val liveContext = try { searchOnline(question) } catch (onlineError: Exception) {
+                        Log.w(TAG, "Live search unavailable; using saved online data", onlineError)
+                        ""
+                    }
+                    val recentContext = liveContext.ifBlank { cachedOnlineData() }
                     val answer = StringBuilder()
                     // Qwen3 supports /no_think for direct answers without visible reasoning.
                     // Concise replies also reduce the number of tokens generated.
                     val prompt = "You are Prompt AI, a helpful and honest assistant. " +
-                        "Answer the latest user message using the conversation history below. " +
-                        "Give enough detail to answer properly: keep simple questions concise, but do not " +
-                        "make useful answers too short. For multi-part questions, answer every part. " +
-                        "Use numbered steps or bullets when they make instructions clearer. " +
-                        "For coding, provide working code and a brief explanation. " +
-                        "Do not claim to know everything. If you are unsure, say so instead of inventing facts. " +
-                        "You are an offline model and cannot check live news, websites, current prices, or events. " +
-                        "Be clear when a question needs up-to-date information. Do not reveal hidden reasoning.\n\n" +
-                        "Conversation:\n" + question.trim() + "\nAssistant: /no_think"
+                        "Answer the latest user message using the conversation history below and the online reference material when relevant. " +
+                        "Online results come from Wikipedia and may not cover every subject. " +
+                        "Use the supplied source URLs for claims based on online material. " +
+                        "If the material is missing, outdated, or insufficient, say so instead of inventing facts. " +
+                        "When offline, use saved reference material if available and your built-in knowledge; be honest when current facts cannot be checked. " +
+                        "Give enough detail to answer properly. For multi-part questions, answer every part. " +
+                        "Use numbered steps or bullets when useful. For coding, provide working code and a brief explanation. " +
+                        "Do not claim to know everything. Do not reveal hidden reasoning.\\n\\n" +
+                        "Online reference material:\\n" + recentContext.take(7500) +
+                        "\\n\\nConversation:\\n" + question.trim() + "\\nAssistant: /no_think"
                     withTimeout(180_000) {
                         localEngine.sendUserPrompt(prompt).collect { token -> answer.append(token) }
                     }
