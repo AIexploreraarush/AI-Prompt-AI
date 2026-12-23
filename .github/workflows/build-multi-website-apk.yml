@@ -56,6 +56,17 @@ jobs:
           file build-output/Prompt-AI.apk
           sha256sum build-output/Prompt-AI.apk
 
+
+      - name: Validate APK archive and Android signature
+        run: |
+          set -euo pipefail
+          APK="build-output/Prompt-AI.apk"
+          unzip -t "$APK" | tail -n 2
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose --print-certs "$APK"
+          "$ANDROID_HOME/build-tools/36.0.0/aapt" dump badging "$APK" | tee /tmp/prompt-ai-badging.txt
+          grep -q "package: name='com.aapai.offline'" /tmp/prompt-ai-badging.txt
+          grep -q "application-label:'Prompt AI'" /tmp/prompt-ai-badging.txt
+
       - name: Publish direct APK release
         uses: softprops/action-gh-release@v2
         with:
