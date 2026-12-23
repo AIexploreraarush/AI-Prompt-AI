@@ -42,9 +42,14 @@
         <header class="topbar">
             <button class="menu-button" id="menuButton">☰</button>
             <div class="mobile-brand">✦ Prompt AI</div>
-            <div class="connection">
-                <span class="status-dot"></span>
-                <span>Prompt AI</span>
+            <div class="topbar-actions">
+                <label class="theme-label" for="themeSelect">Theme</label>
+                <select id="themeSelect" aria-label="Choose theme">
+                    <option value="default">Default · Pink</option>
+                    <option value="dark">Dark · Black</option>
+                    <option value="light">Light · White</option>
+                </select>
+                <div class="connection"><span class="status-dot"></span><span>Connecting…</span></div>
             </div>
         </header>
 
@@ -53,7 +58,7 @@
             <div class="welcome" id="welcome">
                 <div class="welcome-icon">✦</div>
                 <h1>Meet <span>Prompt AI</span></h1>
-                <p>Welcome to Prompt AI — your AI. Your World. Ask questions, explore ideas, learn new things and create something amazing.</p>
+                <p>Welcome to Prompt AI — your AI. Your World. Online information refreshes automatically when you open the app. Your built-in AI is still available offline.</p>
 
                 <div class="suggestions">
                     <button data-prompt="Explain artificial intelligence simply">✧ Explain AI</button>
@@ -82,7 +87,7 @@
             </form>
 
             <p class="disclaimer">
-                Prompt AI • Your AI. Your World.
+                Prompt AI • Online data refreshes on app opening • Offline chat remains available
             </p>
         </footer>
 
