@@ -4,13 +4,6 @@ name: Build Prompt AI Android App
 
 on:
   workflow_dispatch:
-  push:
-    paths:
-      - "android/**"
-      - "index.html"
-      - "style.css"
-      - "script.js"
-      - ".github/workflows/build-android.yml"
 
 permissions:
   contents: write
