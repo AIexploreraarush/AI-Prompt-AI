@@ -236,7 +236,8 @@ renderHistory();
         const meta = document.querySelector('meta[name="theme-color"]');
         if (meta) meta.content = theme === "dark" ? "#000000" : theme === "light" ? "#ffffff" : "#fff0f7";
     };
-    apply(localStorage.getItem("promptAiTheme") || "default");
+    const savedTheme = localStorage.getItem("promptAiTheme") || "default";
+    apply(savedTheme);
     selector.addEventListener("change", () => {
         apply(selector.value);
         localStorage.setItem("promptAiTheme", selector.value);
