@@ -194,15 +194,15 @@ class MainActivity : AppCompatActivity() {
                 val date = SimpleDateFormat("yyyy/MM/dd", Locale.US).format(Date())
                 val json = JSONObject(httpGet("https://api.wikimedia.org/feed/v1/wikipedia/en/featured/$date"))
                 val articles = json.optJSONObject("mostread")?.optJSONArray("articles")
-                val items = StringBuilder("Recently featured Wikipedia information downloaded when the app opened:\\n")
+                val items = StringBuilder("Recently featured Wikipedia information downloaded when the app opened:\n")
                 if (articles != null) for (i in 0 until minOf(articles.length(), 6)) {
                     val item = articles.optJSONObject(i) ?: continue
                     val title = item.optString("title")
                     val extract = item.optString("extract")
                     val page = item.optJSONObject("content_urls")?.optJSONObject("desktop")?.optString("page", "")
                     if (title.isNotBlank() && extract.isNotBlank()) {
-                        items.append("\\n• ").append(title).append("\\n").append(extract.take(900))
-                            .append("\\nSource: ").append(page).append("\\n")
+                        items.append("\n• ").append(title).append("\n").append(extract.take(900))
+                            .append("\nSource: ").append(page).append("\n")
                     }
                 }
                 if (items.length > 90) {
@@ -224,16 +224,16 @@ class MainActivity : AppCompatActivity() {
         val json = JSONObject(httpGet(endpoint))
         val pages = json.optJSONObject("query")?.optJSONObject("pages") ?: return ""
         val keys = pages.keys()
-        val result = StringBuilder("Online Wikipedia search results. Use only relevant facts and cite these URLs:\\n")
+        val result = StringBuilder("Online Wikipedia search results. Use only relevant facts and cite these URLs:\n")
         var count = 0
         while (keys.hasNext() && count < 4) {
             val page = pages.optJSONObject(keys.next()) ?: continue
             val title = page.optString("title")
             val extract = page.optString("extract")
             if (title.isBlank() || extract.isBlank()) continue
-            result.append("\\nTitle: ").append(title).append("\\n").append(extract.take(1400))
-                .append("\\nSource: https://en.wikipedia.org/wiki/")
-                .append(title.replace(" ", "_")).append("\\n")
+            result.append("\nTitle: ").append(title).append("\n").append(extract.take(1400))
+                .append("\nSource: https://en.wikipedia.org/wiki/")
+                .append(title.replace(" ", "_")).append("\n")
             count++
         }
         return if (count == 0) "" else result.toString()
@@ -268,9 +268,9 @@ class MainActivity : AppCompatActivity() {
                         "When offline, use saved reference material if available and your built-in knowledge; be honest when current facts cannot be checked. " +
                         "Give enough detail to answer properly. For multi-part questions, answer every part. " +
                         "Use numbered steps or bullets when useful. For coding, provide working code and a brief explanation. " +
-                        "Do not claim to know everything. Do not reveal hidden reasoning.\\n\\n" +
-                        "Online reference material:\\n" + recentContext.take(7500) +
-                        "\\n\\nConversation:\\n" + question.trim() + "\\nAssistant: /no_think"
+                        "Do not claim to know everything. Do not reveal hidden reasoning.\n\n" +
+                        "Online reference material:\n" + recentContext.take(7500) +
+                        "\n\nConversation:\n" + question.trim() + "\nAssistant: /no_think"
                     withTimeout(180_000) {
                         localEngine.sendUserPrompt(prompt).collect { token -> answer.append(token) }
                     }
@@ -376,7 +376,7 @@ manifest = app / "app/src/main/AndroidManifest.xml"
 m = manifest.read_text(encoding="utf-8")
 if 'android.permission.INTERNET' not in m:
     m = m.replace('<manifest ', '<manifest ')
-    m = m.replace('    <application', '    <uses-permission android:name="android.permission.INTERNET" />\\n    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />\\n    <application', 1)
+    m = m.replace('    <application', '    <uses-permission android:name="android.permission.INTERNET" />\n    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />\n    <application', 1)
 m = m.replace('android:icon="@mipmap/ic_launcher_round"', 'android:icon="@mipmap/ic_launcher"')
 m = m.replace('android:roundIcon="@mipmap/ic_launcher_round"', 'android:roundIcon="@mipmap/ic_launcher_round"')
 manifest.write_text(m, encoding="utf-8")
