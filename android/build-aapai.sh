@@ -466,3 +466,5 @@ chmod +x gradlew
 mkdir -p "$ROOT/build-output"
 cp app/build/outputs/apk/debug/app-debug.apk "$ROOT/build-output/Prompt-AI.apk"
 echo "APK created: $ROOT/build-output/Prompt-AI.apk"
+
+# Rebuild request: regenerate the complete standalone Prompt AI APK from the pinned full model and current app sources.
