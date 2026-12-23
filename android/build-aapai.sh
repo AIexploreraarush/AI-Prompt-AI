@@ -374,6 +374,9 @@ strings.write_text("""<?xml version="1.0" encoding="utf-8"?>
 
 manifest = app / "app/src/main/AndroidManifest.xml"
 m = manifest.read_text(encoding="utf-8")
+if 'android.permission.INTERNET' not in m:
+    m = m.replace('<manifest ', '<manifest ')
+    m = m.replace('    <application', '    <uses-permission android:name="android.permission.INTERNET" />\\n    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />\\n    <application', 1)
 m = m.replace('android:icon="@mipmap/ic_launcher_round"', 'android:icon="@mipmap/ic_launcher"')
 m = m.replace('android:roundIcon="@mipmap/ic_launcher_round"', 'android:roundIcon="@mipmap/ic_launcher_round"')
 manifest.write_text(m, encoding="utf-8")
