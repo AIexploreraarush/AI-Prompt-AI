@@ -64,7 +64,7 @@ jobs:
           unzip -t "$APK" | tail -n 2
           "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose --print-certs "$APK"
           "$ANDROID_HOME/build-tools/36.0.0/aapt" dump badging "$APK" | tee /tmp/prompt-ai-badging.txt
-          grep -q "package: name='com.aapai.offline'" /tmp/prompt-ai-badging.txt
+          grep -q "package: name='com.aapai.promptai2'" /tmp/prompt-ai-badging.txt
           grep -q "application-label:'Prompt AI'" /tmp/prompt-ai-badging.txt
 
       - name: Publish direct APK release
