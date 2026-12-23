@@ -239,8 +239,11 @@ class MainActivity : AppCompatActivity() {
         return if (count == 0) "" else result.toString()
     }
 
-    private fun cachedOnlineData(): String =
-        getSharedPreferences("prompt_ai_online", MODE_PRIVATE).getString("featured_context", "") ?: ""
+    private fun cachedOnlineData(): String {
+        val prefs = getSharedPreferences("prompt_ai_online", MODE_PRIVATE)
+        return (prefs.getString("featured_context", "") ?: "") + "\\n" +
+            (prefs.getString("last_search_context", "") ?: "")
+    }
 
     inner class NativePromptAI {
         @JavascriptInterface
@@ -252,9 +255,14 @@ class MainActivity : AppCompatActivity() {
             }
             lifecycleScope.launch(Dispatchers.IO) {
                 try {
-                    val liveContext = try { searchOnline(question) } catch (onlineError: Exception) {
+                    val latestQuestion = question.substringAfterLast("User:", question).trim()
+                    val liveContext = try { searchOnline(latestQuestion) } catch (onlineError: Exception) {
                         Log.w(TAG, "Live search unavailable; using saved online data", onlineError)
                         ""
+                    }
+                    if (liveContext.isNotBlank()) {
+                        getSharedPreferences("prompt_ai_online", MODE_PRIVATE).edit()
+                            .putString("last_search_context", liveContext).apply()
                     }
                     val recentContext = liveContext.ifBlank { cachedOnlineData() }
                     val answer = StringBuilder()
