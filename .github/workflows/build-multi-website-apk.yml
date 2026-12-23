@@ -1,0 +1,62 @@
+name: Build Prompt AI Multi-Website Search APK
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: full-model-apk-build
+  cancel-in-progress: false
+
+jobs:
+  build-multi-website-apk:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    steps:
+      - name: Check out Prompt AI
+        uses: actions/checkout@v5
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Gradle cache
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Set up Android SDK
+        run: |
+          test -x "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-36" "build-tools;36.0.0" "ndk;29.0.13113456" "cmake;3.31.6"
+
+      - name: Verify full model and multi-website search sources
+        run: |
+          grep -q "Qwen3-1.7B-Q4_K_M.gguf" android/build-aapai.sh
+          grep -q "d2387ca2dbfee2ffabce7120d3770dadca0b293052bc2f0e138fdc940d9bc7b5" android/build-aapai.sh
+          grep -q "html.duckduckgo.com/html/" android/build-aapai.sh
+          grep -q "org.jsoup.Jsoup" android/build-aapai.sh
+          grep -q "featured/" android/build-aapai.sh
+          echo "Verified bundled Qwen3 model, multi-website search parser, and featured Wikipedia refresh."
+
+      - name: Build APK with original bundled Qwen3 model
+        run: bash android/build-aapai.sh
+
+      - name: Verify standalone APK
+        run: |
+          test -s build-output/Prompt-AI.apk
+          test "$(stat -c%s build-output/Prompt-AI.apk)" -gt 1000000000
+          file build-output/Prompt-AI.apk
+          sha256sum build-output/Prompt-AI.apk
+
+      - name: Publish direct APK release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: multiweb-apk-${{ github.run_number }}
+          name: Prompt AI Multi-Website Search APK ${{ github.run_number }}
+          files: build-output/Prompt-AI.apk
+          fail_on_unmatched_files: true
+          generate_release_notes: false
