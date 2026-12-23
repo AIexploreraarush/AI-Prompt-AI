@@ -241,7 +241,7 @@ class MainActivity : AppCompatActivity() {
 
     private fun cachedOnlineData(): String {
         val prefs = getSharedPreferences("prompt_ai_online", MODE_PRIVATE)
-        return (prefs.getString("featured_context", "") ?: "") + "\\n" +
+        return (prefs.getString("featured_context", "") ?: "") + "\n" +
             (prefs.getString("last_search_context", "") ?: "")
     }
 
