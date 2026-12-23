@@ -373,8 +373,8 @@ cmake_text = cmake_text.replace(
 )
 cmake.write_text(cmake_text)
 p = Path(os.environ["PROMPT_AI_APP_DIR"]) / "app/build.gradle.kts"
-s = p.read_text().replace('applicationId = "com.example.llama.aichat"', 'applicationId = "com.aapai.offline"')
-s = s.replace('versionName = "1.0"', 'versionName = "1.0.1"')
+s = p.read_text().replace('applicationId = "com.example.llama.aichat"', 'applicationId = "com.aapai.promptai2"')
+s = s.replace('versionName = "1.0"', 'versionName = "1.0.2"')
 if 'implementation("org.jsoup:jsoup:1.18.3")' not in s:
     s = s.replace('dependencies {', 'dependencies {\n    implementation("org.jsoup:jsoup:1.18.3")', 1)
 p.write_text(s)
