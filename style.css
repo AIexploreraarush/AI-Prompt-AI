@@ -1,13 +1,13 @@
 
 :root {
-    --background: #090817;
-    --sidebar: #100f24;
-    --panel: #17152e;
-    --border: #292544;
-    --purple: #a855f7;
-    --blue: #6366f1;
-    --text: #ffffff;
-    --muted: #9996b5;
+    --background: #fff0f7;
+    --sidebar: #ffe0ef;
+    --panel: #fff7fb;
+    --border: #f3b9d4;
+    --purple: #ec4899;
+    --blue: #f472b6;
+    --text: #42152e;
+    --muted: #87556e;
 }
 
 * {
@@ -390,3 +390,27 @@ body {
         grid-template-columns: 1fr;
     }
 }
+
+
+/* Three saved appearance choices. */
+.topbar-actions{display:flex;align-items:center;gap:12px}
+.theme-label{font-size:12px;color:var(--muted)}
+#themeSelect{background:var(--panel);color:var(--text);border:1px solid var(--border);border-radius:10px;padding:8px 10px;font-size:12px;max-width:150px}
+body{background:var(--background);color:var(--text)}
+.sidebar,.topbar{background:var(--sidebar);border-color:var(--border)}
+.feature-card,.suggestions button,.composer{background:var(--panel);border-color:var(--border);color:var(--text)}
+.brand h2,.welcome h1,.message-content,.suggestions button,#userInput{color:var(--text)}
+#userInput::placeholder,.welcome p,.connection,.disclaimer,.section-label,.brand small,.sidebar-footer small{color:var(--muted)}
+.message-icon,.avatar,.voice-button{background:var(--panel);color:var(--text);border:1px solid var(--border)}
+.new-chat,.send-button,.brand-icon,.welcome-icon{background:linear-gradient(120deg,var(--purple),var(--blue))}
+.welcome h1 span{background:linear-gradient(90deg,var(--purple),var(--blue));color:transparent;background-clip:text}
+.suggestions button:hover{border-color:var(--purple)}
+.composer{border-color:var(--border)}
+.status-dot{background:#16a34a}
+body[data-theme="dark"]{--background:#000;--sidebar:#050505;--panel:#101010;--border:#292929;--purple:#fff;--blue:#777;--text:#fff;--muted:#aaa}
+body[data-theme="dark"] .brand-icon,body[data-theme="dark"] .welcome-icon,body[data-theme="dark"] .new-chat,body[data-theme="dark"] .send-button{background:#171717;box-shadow:none}
+body[data-theme="dark"] .welcome h1 span{background:linear-gradient(90deg,#fff,#aaa);color:transparent;background-clip:text}
+body[data-theme="light"]{--background:#fff;--sidebar:#fff;--panel:#f5f5f5;--border:#e5e5e5;--purple:#555;--blue:#888;--text:#171717;--muted:#666}
+body[data-theme="light"] .brand-icon,body[data-theme="light"] .welcome-icon,body[data-theme="light"] .new-chat,body[data-theme="light"] .send-button{background:#222;color:#fff;box-shadow:none}
+body[data-theme="light"] .welcome h1 span{background:linear-gradient(90deg,#333,#888);color:transparent;background-clip:text}
+@media(max-width:650px){.topbar-actions{gap:7px}.theme-label{display:none}#themeSelect{max-width:125px;padding:7px 5px}.connection{font-size:10px}}
