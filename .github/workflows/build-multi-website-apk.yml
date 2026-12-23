@@ -5,6 +5,7 @@ on:
   push:
     paths:
       - ".github/workflows/build-multi-website-apk.yml"
+      - "android/build-aapai.sh"
 
 permissions:
   contents: write
