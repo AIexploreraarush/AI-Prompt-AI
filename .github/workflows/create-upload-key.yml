@@ -1,0 +1,56 @@
+name: Create Prompt AI Play upload key
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  create-upload-key:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Set up Java for keytool
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Generate password-protected upload keystore
+        env:
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ -z "${KEYSTORE_PASSWORD}" ]; then
+            echo "KEYSTORE_PASSWORD secret is missing."
+            exit 1
+          fi
+          keytool -genkeypair \
+            -keystore promptai-upload-key.p12 \
+            -storetype PKCS12 \
+            -storepass "${KEYSTORE_PASSWORD}" \
+            -keypass "${KEYSTORE_PASSWORD}" \
+            -alias promptai-upload \
+            -keyalg RSA \
+            -keysize 3072 \
+            -validity 10000 \
+            -dname "CN=Prompt AI"
+          keytool -exportcert -rfc \
+            -keystore promptai-upload-key.p12 \
+            -storetype PKCS12 \
+            -storepass "${KEYSTORE_PASSWORD}" \
+            -alias promptai-upload \
+            -file upload_certificate.pem
+          sha256sum promptai-upload-key.p12 > keystore-sha256.txt
+
+      - name: Save encrypted keystore briefly
+        uses: actions/upload-artifact@v4
+        with:
+          name: promptai-upload-key
+          path: |
+            promptai-upload-key.p12
+            upload_certificate.pem
+            keystore-sha256.txt
+          retention-days: 1
+          if-no-files-found: error
