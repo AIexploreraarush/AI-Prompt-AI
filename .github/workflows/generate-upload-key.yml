@@ -1,0 +1,44 @@
+name: Generate Prompt AI Upload Key
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  generate:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Generate a private upload keystore
+        shell: bash
+        run: |
+          set -euo pipefail
+          STORE_PASS="$(openssl rand -hex 24)"
+          KEY_PASS="$(openssl rand -hex 24)"
+          keytool -genkeypair -v \
+            -keystore prompt-ai-upload.jks \
+            -storetype JKS \
+            -storepass "$STORE_PASS" \
+            -keypass "$KEY_PASS" \
+            -alias promptaiupload \
+            -keyalg RSA -keysize 3072 -validity 10000 \
+            -dname "CN=Prompt AI Upload, OU=Android, O=Prompt AI, L=Tenali, ST=Andhra Pradesh, C=IN"
+          base64 -w 0 prompt-ai-upload.jks > ANDROID_KEYSTORE_BASE64.txt
+          {
+            echo "ANDROID_KEY_ALIAS=promptaiupload"
+            echo "ANDROID_KEYSTORE_PASSWORD=$STORE_PASS"
+            echo "ANDROID_KEY_PASSWORD=$KEY_PASS"
+          } > GITHUB_SECRETS_VALUES.txt
+          chmod 600 prompt-ai-upload.jks ANDROID_KEYSTORE_BASE64.txt GITHUB_SECRETS_VALUES.txt
+
+      - name: Upload private key setup files
+        uses: actions/upload-artifact@v4
+        with:
+          name: Prompt-AI-Private-Upload-Key
+          path: |
+            prompt-ai-upload.jks
+            ANDROID_KEYSTORE_BASE64.txt
+            GITHUB_SECRETS_VALUES.txt
+          if-no-files-found: error
+          retention-days: 1
