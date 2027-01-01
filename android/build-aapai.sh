@@ -463,7 +463,7 @@ for name in ("model1", "model2", "model3"):
     module = app / name
     (module / "src/main").mkdir(parents=True, exist_ok=True)
     (module / "build.gradle.kts").write_text('''plugins {
-    alias(libs.plugins.android.dynamic.feature)
+    id("com.android.dynamic-feature")
 }
 android {
     namespace = "com.example.llama.MODELNAME"
