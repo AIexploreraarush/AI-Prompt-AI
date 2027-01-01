@@ -17,8 +17,21 @@ mkdir -p "$MODEL_DIR" "$APP_DIR/app/src/main/assets/www"
 cp "$ROOT/index.html" "$ROOT/style.css" "$ROOT/script.js" "$APP_DIR/app/src/main/assets/www/"
 
 echo "Downloading pinned Qwen3 1.7B Q4_K_M model (about 1.28 GB)..."
-curl --fail --location --retry 5 --retry-all-errors "$MODEL_URL" --output "$MODEL_FILE"
-echo "$MODEL_SHA256  $MODEL_FILE" | sha256sum --check -
+if [ "${PROMPT_AI_PLAY_BUNDLE:-0}" = "1" ]; then
+  SOURCE_MODEL="$WORK/model.gguf"
+  curl --fail --location --retry 5 --retry-all-errors "$MODEL_URL" --output "$SOURCE_MODEL"
+  echo "$MODEL_SHA256  $SOURCE_MODEL" | sha256sum --check -
+  for n in 0 1 2; do mkdir -p "$APP_DIR/model$((n+1))/src/main/assets"; done
+  split -b 450m --numeric-suffixes=0 --suffix-length=1 "$SOURCE_MODEL" "$WORK/model.part."
+  for n in 0 1 2; do
+    test -s "$WORK/model.part.$n"
+    cp "$WORK/model.part.$n" "$APP_DIR/model$((n+1))/src/main/assets/model.part.$n"
+  done
+  rm -f "$SOURCE_MODEL" "$WORK"/model.part.*
+else
+  curl --fail --location --retry 5 --retry-all-errors "$MODEL_URL" --output "$MODEL_FILE"
+  echo "$MODEL_SHA256  $MODEL_FILE" | sha256sum --check -
+fi
 
 cat > "$APP_DIR/app/src/main/java/com/example/llama/MainActivity.kt" <<'KOTLIN'
 package com.example.llama
@@ -389,6 +402,67 @@ with proguard.open("a") as f:
 PY
 
 
+# Play-only AAB packaging: install-time dynamic feature modules for the full model.
+if [ "${PROMPT_AI_PLAY_BUNDLE:-0}" = "1" ]; then
+  python3 - <<'PY'
+from pathlib import Path
+import os
+app = Path(os.environ["PROMPT_AI_APP_DIR"])
+# Correct package identity for the existing Play Console listing.
+p = app / "app/build.gradle.kts"
+s = p.read_text().replace('applicationId = "com.aapai.promptai2"', 'applicationId = "com.prompt_ai.app"')
+s = s.replace('android {', 'android {\n    dynamicFeatures += setOf(":model1", ":model2", ":model3")', 1)
+s = s.replace('    buildTypes {', '''    signingConfigs {
+        create("release") {
+            storeFile = file(System.getenv("PROMPT_AI_KEYSTORE_PATH") ?: "upload-key.p12")
+            storePassword = System.getenv("KEYSTORE_PASSWORD")
+            keyAlias = "promptai-upload"
+            keyPassword = System.getenv("KEYSTORE_PASSWORD")
+        }
+    }
+    buildTypes {''', 1)
+s = s.replace('        release {\n', '        release {\n            signingConfig = signingConfigs.getByName("release")\n', 1)
+p.write_text(s)
+
+settings = app / "settings.gradle.kts"
+s = settings.read_text()
+for name in ("model1", "model2", "model3"):
+    line = f'include(":{name}")'
+    if line not in s: s += "\n" + line
+settings.write_text(s)
+
+catalog = app / "gradle/libs.versions.toml"
+s = catalog.read_text()
+if "android-dynamic-feature" not in s:
+    s = s.replace('android-application = { id = "com.android.application", version.ref = "agp" }',
+                  'android-application = { id = "com.android.application", version.ref = "agp" }\nandroid-dynamic-feature = { id = "com.android.dynamic-feature", version.ref = "agp" }')
+catalog.write_text(s)
+
+for name in ("model1", "model2", "model3"):
+    module = app / name
+    (module / "src/main").mkdir(parents=True, exist_ok=True)
+    (module / "build.gradle.kts").write_text('''plugins {
+    id("com.android.dynamic-feature")
+}
+android {
+    namespace = "com.example.llama.MODELNAME"
+    compileSdk = 36
+    defaultConfig { minSdk = 33 }
+}
+dependencies { implementation(project(":app")) }
+'''.replace("MODELNAME", name), encoding="utf-8")
+    (module / "src/main/AndroidManifest.xml").write_text('''<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:dist="http://schemas.android.com/apk/distribution">
+    <dist:module dist:title="@string/app_name">
+        <dist:delivery><dist:install-time /></dist:delivery>
+        <dist:fusing dist:include="true" />
+    </dist:module>
+    <application />
+</manifest>
+''', encoding="utf-8")
+PY
+fi
+
 # Give the installed app its own Prompt AI identity: launcher icon, round icon,
 # Android 12+ splash artwork, and display name (never the upstream sample name).
 python3 - <<'PY'
@@ -462,6 +536,13 @@ PY
 
 cd "$APP_DIR"
 chmod +x gradlew
+if [ "${PROMPT_AI_PLAY_BUNDLE:-0}" = "1" ]; then
+  ./gradlew --no-daemon --stacktrace bundleRelease
+  mkdir -p "$ROOT/build-output"
+  cp app/build/outputs/bundle/release/app-release.aab "$ROOT/build-output/Prompt-AI.aab"
+  echo "AAB created: $ROOT/build-output/Prompt-AI.aab"
+  exit 0
+fi
 ./gradlew --no-daemon --stacktrace assembleDebug
 mkdir -p "$ROOT/build-output"
 cp app/build/outputs/apk/debug/app-debug.apk "$ROOT/build-output/Prompt-AI.apk"
