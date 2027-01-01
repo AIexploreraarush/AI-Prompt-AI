@@ -54,8 +54,25 @@ jobs:
           set -euo pipefail
           test -s build-output/Prompt-AI.aab
           ls -lh build-output/Prompt-AI.aab
-          unzip -l build-output/Prompt-AI.aab > "$RUNNER_TEMP/promptai-aab-files.txt"
-          grep -E 'base/|model[123]/' "$RUNNER_TEMP/promptai-aab-files.txt" | sed -n '1,40p'
+          python3 - <<'PY'
+          import zipfile
+          from collections import defaultdict
+          path = "build-output/Prompt-AI.aab"
+          totals = defaultdict(int)
+          with zipfile.ZipFile(path) as bundle:
+              for item in bundle.infolist():
+                  module = item.filename.split("/", 1)[0]
+                  if module in {"base", "model1", "model2", "model3"}:
+                      totals[module] += item.compress_size
+          limit = 500 * 1024 * 1024
+          for module in ("base", "model1", "model2", "model3"):
+              size = totals[module]
+              print(f"{module}: {size / (1024 * 1024):.1f} MiB compressed")
+              if size == 0:
+                  raise SystemExit(f"ERROR: expected module {module} is missing or empty")
+              if size >= limit:
+                  raise SystemExit(f"ERROR: {module} reaches/exceeds the 500 MiB compressed module limit")
+          PY
 
       - name: Upload signed AAB
         uses: actions/upload-artifact@v4
