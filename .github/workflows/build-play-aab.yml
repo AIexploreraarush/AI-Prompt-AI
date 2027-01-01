@@ -1,0 +1,63 @@
+name: Build Prompt AI Google Play AAB
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-play-aab:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 240
+    steps:
+      - name: Check out Prompt AI
+        uses: actions/checkout@v5
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Android SDK
+        shell: bash
+        run: |
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-36" "build-tools;36.0.0" "ndk;29.0.13113456" "cmake;3.31.6"
+
+      - name: Restore upload key
+        env:
+          UPLOAD_KEYSTORE_BASE64: ${{ secrets.UPLOAD_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -n "$UPLOAD_KEYSTORE_BASE64" || { echo "UPLOAD_KEYSTORE_BASE64 secret is missing"; exit 1; }
+          test -n "$KEYSTORE_PASSWORD" || { echo "KEYSTORE_PASSWORD secret is missing"; exit 1; }
+          printf '%s' "$UPLOAD_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/promptai-upload-key.p12"
+          keytool -list -keystore "$RUNNER_TEMP/promptai-upload-key.p12" -storetype PKCS12 -storepass "$KEYSTORE_PASSWORD" -alias promptai-upload >/dev/null
+          echo "PROMPT_AI_KEYSTORE_PATH=$RUNNER_TEMP/promptai-upload-key.p12" >> "$GITHUB_ENV"
+
+      - name: Build signed AAB with install-time model modules
+        env:
+          PROMPT_AI_PLAY_BUNDLE: "1"
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          PROMPT_AI_KEYSTORE_PATH: ${{ runner.temp }}/promptai-upload-key.p12
+        run: bash android/build-aapai.sh
+
+      - name: Verify AAB and report size
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -s build-output/Prompt-AI.aab
+          ls -lh build-output/Prompt-AI.aab
+          unzip -l build-output/Prompt-AI.aab | grep -E 'base/|model[123]/' | head -40
+
+      - name: Upload signed AAB
+        uses: actions/upload-artifact@v4
+        with:
+          name: Prompt-AI-Google-Play-AAB
+          path: build-output/Prompt-AI.aab
+          if-no-files-found: error
+          retention-days: 30
