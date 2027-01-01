@@ -52,5 +52,5 @@ jobs:
             promptai-upload-key.p12
             upload_certificate.pem
             keystore-sha256.txt
-          retention-days: 1
+          retention-days: 90
           if-no-files-found: error
