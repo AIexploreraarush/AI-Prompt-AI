@@ -402,6 +402,22 @@ with proguard.open("a") as f:
 PY
 
 
+# The app is intended for modern Android phones. Keep only the ARM64 native
+# libraries in the base module, and avoid bundling every CPU-specific variant.
+# This substantially reduces the base module while retaining the full model.
+python3 - <<'PYABI'
+from pathlib import Path
+import os
+app = Path(os.environ["PROMPT_AI_APP_DIR"])
+p = app / "lib/build.gradle.kts"
+s = p.read_text()
+s = s.replace('abiFilters += listOf("arm64-v8a", "x86_64")',
+              'abiFilters += listOf("arm64-v8a")')
+s = s.replace('-DGGML_CPU_ALL_VARIANTS=ON', '-DGGML_CPU_ALL_VARIANTS=OFF')
+p.write_text(s, encoding="utf-8")
+PYABI
+
+
 # Play-only AAB packaging: install-time dynamic feature modules for the full model.
 if [ "${PROMPT_AI_PLAY_BUNDLE:-0}" = "1" ]; then
   python3 - <<'PY'
