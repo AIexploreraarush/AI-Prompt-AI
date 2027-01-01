@@ -449,7 +449,7 @@ old = """                    assets.open("model.gguf").use { input ->
                     }"""
 new = """                    FileOutputStream(temporaryModel).use { output ->
                         for (part in 0..2) {
-                            assets.open("model.part.$part").use { input ->
+                            applicationContext.assets.open("model.part.$part").use { input ->
                                 input.copyTo(output, 1024 * 1024)
                             }
                         }
