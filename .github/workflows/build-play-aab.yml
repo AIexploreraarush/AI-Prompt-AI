@@ -54,7 +54,8 @@ jobs:
           set -euo pipefail
           test -s build-output/Prompt-AI.aab
           ls -lh build-output/Prompt-AI.aab
-          unzip -l build-output/Prompt-AI.aab | grep -E 'base/|model[123]/' | head -40
+          unzip -l build-output/Prompt-AI.aab > "$RUNNER_TEMP/promptai-aab-files.txt"
+          grep -E 'base/|model[123]/' "$RUNNER_TEMP/promptai-aab-files.txt" | sed -n '1,40p'
 
       - name: Upload signed AAB
         uses: actions/upload-artifact@v4
