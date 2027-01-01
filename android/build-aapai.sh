@@ -438,11 +438,32 @@ if "android-dynamic-feature" not in s:
                   'android-application = { id = "com.android.application", version.ref = "agp" }\nandroid-dynamic-feature = { id = "com.android.dynamic-feature", version.ref = "agp" }')
 catalog.write_text(s)
 
+# The model is assembled from three install-time feature-module assets.
+kotlin = app / "app/src/main/java/com/example/llama/MainActivity.kt"
+ks = kotlin.read_text()
+old = """                    assets.open("model.gguf").use { input ->
+                        FileOutputStream(temporaryModel).use { output ->
+                            input.copyTo(output, 1024 * 1024)
+                            output.fd.sync()
+                        }
+                    }"""
+new = """                    FileOutputStream(temporaryModel).use { output ->
+                        for (part in 0..2) {
+                            assets.open("model.part.$part").use { input ->
+                                input.copyTo(output, 1024 * 1024)
+                            }
+                        }
+                        output.fd.sync()
+                    }"""
+if old not in ks:
+    raise SystemExit("Could not locate the model-copy code for Play bundle conversion")
+kotlin.write_text(ks.replace(old, new), encoding="utf-8")
+
 for name in ("model1", "model2", "model3"):
     module = app / name
     (module / "src/main").mkdir(parents=True, exist_ok=True)
     (module / "build.gradle.kts").write_text('''plugins {
-    id("com.android.dynamic-feature")
+    alias(libs.plugins.android.dynamic.feature)
 }
 android {
     namespace = "com.example.llama.MODELNAME"
