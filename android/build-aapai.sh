@@ -478,7 +478,7 @@ dependencies { implementation(project(":app")) }
         <dist:delivery><dist:install-time /></dist:delivery>
         <dist:fusing dist:include="true" />
     </dist:module>
-    <application />
+    <application android:hasCode="false" />
 </manifest>
 ''', encoding="utf-8")
 PY
