@@ -402,10 +402,7 @@ with proguard.open("a") as f:
 PY
 
 
-# The app is intended for modern Android phones. Keep only the ARM64 native
-# libraries in the base module, and avoid bundling every CPU-specific variant.
-# This substantially reduces the base module while retaining the full model.
-python3 - <<'PYABI'
+'
 from pathlib import Path
 import os
 app = Path(os.environ["PROMPT_AI_APP_DIR"])
@@ -420,6 +417,10 @@ PYABI
 
 # Play-only AAB packaging: install-time dynamic feature modules for the full model.
 if [ "${PROMPT_AI_PLAY_BUNDLE:-0}" = "1" ]; then
+  # The app is intended for modern Android phones. Keep only the ARM64 native
+  # libraries in the base module, and avoid bundling every CPU-specific variant.
+  # This substantially reduces the base module while retaining the full model.
+  python3 - <<'PYABI
   python3 - <<'PY'
 from pathlib import Path
 import os
